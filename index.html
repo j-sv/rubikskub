@@ -24,7 +24,8 @@ button:focus-visible{outline:3px solid #3b82f6;outline-offset:1px}
 #stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex:1;min-height:0;position:relative;touch-action:none;perspective:1100px;cursor:grab}
 #cube,.c{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 .c{left:0;top:0}
-.f{position:absolute;width:var(--s);height:var(--s);left:calc(var(--s)/-2);top:calc(var(--s)/-2);background:#0b0b0d;backface-visibility:hidden;padding:calc(var(--s)*.05)}
+/* each face is 1px too big, so no light shows through the joints */
+.f{position:absolute;width:calc(var(--s) + 2px);height:calc(var(--s) + 2px);left:calc(var(--s)/-2 - 1px);top:calc(var(--s)/-2 - 1px);background:#0b0b0d;backface-visibility:hidden;padding:calc(var(--s)*.05 + 1px)}
 .f i{display:block;width:100%;height:100%;border-radius:14%}
 .moves{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .tools{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:6px}
@@ -312,19 +313,24 @@ function rot(n,deg){
 const mv=(M,v)=>M.map(r=>dot(r,v)+0);
 const mm=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]+0));
 
-function place(q,prefix=''){
-  const m=q.m,p=q.p.map(v=>v*size);
-  q.el.style.transform=`${prefix} matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,${p[0]},${p[1]},${p[2]},1)`;
+function matrix({m,p}){
+  const t=p.map(v=>v*size);
+  return `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,${t[0]},${t[1]},${t[2]},1)`;
 }
+const place=q=>q.el.style.transform=matrix(q);
 function build(){
   cube.textContent='';cubies=[];
   for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){
     const q={p:[x,y,z],m:[[1,0,0],[0,1,0],[0,0,1]],el:document.createElement('div')};
     q.el.className='c';
+    const outer=Math.abs(x)+Math.abs(y)+Math.abs(z); // 1 centre, 2 edge, 3 corner
     for(const k in N){
+      // leave out inner faces that no turn can ever show
+      const sticker=dot(q.p,N[k])===1;
+      if(!sticker&&!(outer===3||outer===2&&dot(q.p,N[k])===0))continue;
       const f=document.createElement('div');f.className='f';
       f.style.transform=`${FACE[k]} translateZ(calc(var(--s)/2))`;
-      if(dot(q.p,N[k])===1){const i=document.createElement('i');i.style.background=COL[k];f.append(i)}
+      if(sticker){const i=document.createElement('i');i.style.background=COL[k];f.append(i)}
       q.el.append(f);
     }
     if(String(q.p)===String(N.U))white=q;
@@ -333,26 +339,32 @@ function build(){
 }
 
 // a turn: axis n, angle, whole = every layer
+const QUICK='cubic-bezier(.2,.6,.35,1)',SMOOTH='cubic-bezier(.37,0,.63,1)';
+let playing=[];
 function run(){
   if(busy||!queue.length)return;
-  busy=true;
   let {n,a,whole,ms,whiteUp}=queue.shift();
   if(whiteUp){ // turn the whole cube so the white centre ends on top
     const [x,y,z]=white.p;
-    if(y===-1){busy=false;save();run();return}
+    if(y===-1){save();run();return}
     [n,a]=y===1?[N.F,180]:z===1?[N.R,90]:z===-1?[N.R,-90]:x===1?[N.F,-90]:[N.F,90];
     whole=true;ms=400;
   }
-  const set=cubies.filter(q=>whole||dot(q.p,n)===1),t0=performance.now();
-  (function step(t){
-    const k=Math.min(1,Math.max(0,(t-t0)/ms)),e=(1-Math.cos(Math.PI*k))/2;
-    if(k<1){set.forEach(q=>place(q,`rotate3d(${n},${a*e}deg)`));requestAnimationFrame(step);return}
-    const M=rot(n,a);
-    set.forEach(q=>{q.p=mv(M,q.p);q.m=mm(M,q.m);place(q)});
-    busy=false;
+  busy=true;
+  if(queue.length)ms=Math.min(ms,HURRY); // more turns are waiting
+  const M=rot(n,a),set=cubies.filter(q=>whole||dot(q.p,n)===1);
+  // The pieces get their final place at once. The browser then plays the way there by itself,
+  // so no script has to run for each frame.
+  playing=set.map(q=>{
+    const from=matrix(q);
+    q.p=mv(M,q.p);q.m=mm(M,q.m);place(q);
+    return q.el.animate([{transform:`rotate3d(${n},0deg) ${from}`},{transform:`rotate3d(${n},${a}deg) ${from}`}],{duration:ms,easing:whole?SMOOTH:QUICK});
+  });
+  playing[0].onfinish=()=>{
+    busy=false;playing=[];
     if(!queue.length)save();
     run();
-  })(t0);
+  };
 }
 // remember the cube in this browser, so a reload does not lose a half-finished solve
 const KEY='cube-v1';
@@ -367,7 +379,12 @@ function load(){
     history=d.h||[];undoBtn.disabled=!history.length;
   }catch{}
 }
-function push(n,a,whole=false,ms=260){queue.push({n,a,whole,ms});run()}
+const HURRY=90; // ms for a turn when the next one is already waiting
+function push(n,a,whole=false,ms=240){
+  queue.push({n,a,whole,ms});
+  if(busy)playing.forEach(x=>{if(x.effect.getTiming().duration>HURRY)x.updatePlaybackRate(3)});
+  run();
+}
 
 function turn(face,inv){
   const m={n:N[face],a:inv?-90:90};
@@ -393,19 +410,26 @@ function scramble(){
   queue.push({whiteUp:true});run();
 }
 function reset(){
-  if(busy){queue=[];setTimeout(reset,60);return}
+  queue=[];busy=false;playing.forEach(x=>x.cancel());playing=[];
   history=[];undoBtn.disabled=true;build();save();
 }
 
+// act when the finger lands, not when it lifts; a click without a press comes from a keyboard or screen reader
+function onPress(b,act){
+  let pressed=false,timer;
+  b.onpointerdown=e=>{if(e.button)return;clearTimeout(timer);pressed=true;act()};
+  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{clearTimeout(timer);timer=setTimeout(()=>pressed=false,500)};
+  b.onclick=()=>{if(!pressed)act();pressed=false};
+}
 const moves=document.getElementById('moves');
 for(const inv of [false,true])for(const f of 'RLUDFB'){
   const b=document.createElement('button');
   b.textContent=f+(inv?'′':'');
   b.setAttribute('aria-label',f+(inv?' moturs':''));
-  b.onclick=()=>turn(f,inv);
+  onPress(b,()=>turn(f,inv));
   moves.append(b);
 }
-undoBtn.onclick=undo;
+onPress(undoBtn,undo);
 const guide=document.getElementById('guide'),guideBtn=document.getElementById('guideBtn');
 const showGuide=on=>{guide.hidden=!on;guideBtn.setAttribute('aria-expanded',on)};
 guideBtn.onclick=()=>showGuide(guide.hidden);
