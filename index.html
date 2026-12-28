@@ -126,6 +126,7 @@ button:focus-visible{outline:3px solid #3b82f6;outline-offset:1px}
   #guide header{position:static}
   #guide header button,#guide header button:first-child{flex:1 0 17%}
 }
+.moves button:active{transform:none} /* these light up instead, see flash() */
 </style>
 <main>
   <section id="guide" lang="sv" aria-label="Guide: lager för lager" hidden>
@@ -421,12 +422,22 @@ function onPress(b,act){
   b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{clearTimeout(timer);timer=setTimeout(()=>pressed=false,500)};
   b.onclick=()=>{if(!pressed)act();pressed=false};
 }
+// light the button up in the colour of the side it turns, then let it fade
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function flash(b,face){
+  const colour=cubies.find(q=>String(q.p)===String(N[face])).el.querySelector('i').style.backgroundColor;
+  const [r,g,bl]=colour.match(/\d+/g),light=r*.3+g*.59+bl*.11>140,
+    glow=bl>240?'#8a93a3':colour; // white needs a grey edge to show in light mode
+  const on={backgroundColor:colour,borderColor:glow,color:light?'#111':'#fff',boxShadow:`0 0 14px ${glow}`,transform:calm.matches?'none':'scale(.92)'};
+  b.getAnimations().forEach(x=>x.cancel());
+  b.animate([on,{...on,transform:'none',offset:.35},{}],{duration:420,easing:'ease-out'});
+}
 const moves=document.getElementById('moves');
 for(const inv of [false,true])for(const f of 'RLUDFB'){
   const b=document.createElement('button');
   b.textContent=f+(inv?'′':'');
   b.setAttribute('aria-label',f+(inv?' moturs':''));
-  onPress(b,()=>turn(f,inv));
+  onPress(b,()=>{flash(b,f);turn(f,inv)});
   moves.append(b);
 }
 onPress(undoBtn,undo);
