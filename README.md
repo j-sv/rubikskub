@@ -1,5 +1,7 @@
 # Rubikskub
 
+**[Try it at svan.dev/rubikskub](https://svan.dev/rubikskub/)**
+
 A Rubik's cube you can play with in the browser, on phones, tablets and computers. It includes a step-by-step guide, in Swedish, for solving the cube layer by layer.
 
 ## Features
