@@ -64,7 +64,8 @@ button:focus-visible{outline:3px solid #3b82f6;outline-offset:1px}
 #guide .mem{list-style:none;padding:0}
 #guide .mem li{margin:8px 0;padding:7px 10px;border-radius:8px;background:#0b7a4526}
 .mem kbd{display:block;font:700 16px ui-monospace,monospace;margin:2px 0}
-.mem span{font-size:13px;color:var(--mut)}
+.mem small{font-size:12px;color:var(--mut);margin-left:4px}
+#guide .mem p{margin:2px 0 0}
 .next{width:100%;margin-top:8px;font-size:15px}
 .pats{display:flex;gap:14px;margin:8px 0}
 .pats figure{font-size:12px;text-align:center}
@@ -161,14 +162,14 @@ button:focus-visible{outline:3px solid #3b82f6;outline-offset:1px}
 <li><b>Hörnbit</b> (3 färger).</li>
 </ul>
 <h3>Lär dig utantill</h3>
-<p>Det är bara sex algoritmer. I steg 1 räcker det att förstå hur bitarna flyttas.</p>
+<p>Det är bara sex algoritmer. De är lättare att minnas om du vet vad de gör. I steg 1 räcker det att förstå hur bitarna flyttas.</p>
 <ul class="mem">
-<li><b>Hörn</b><kbd>R′ D′ R D</kbd><span>Steg 2 och 7. Samma algoritm i båda stegen.</span></li>
-<li><b>Kantbit till höger</b><kbd>U R U′ R′ U′ F′ U F</kbd><span>Steg 3.</span></li>
-<li><b>Kantbit till vänster</b><kbd>U′ L′ U L U F U′ F′</kbd><span>Steg 3. Spegelbild av höger: byt R mot L och vrid åt andra hållet.</span></li>
-<li><b>Gult kors</b><kbd>F R U R′ U′ F′</kbd><span>Steg 4.</span></li>
-<li><b>Korsets sidor</b><kbd>R U R′ U R U2 R′ U</kbd><span>Steg 5.</span></li>
-<li><b>Hörnens platser</b><kbd>U R U′ L′ U R′ U′ L</kbd><span>Steg 6.</span></li>
+<li><b>Hörn</b> <small>Steg 2 och 7</small><kbd>R′ D′ R D</kbd><p><b>Byter plats</b> på hörnet uppe och hörnet nere, framme till höger, och vrider dem samtidigt. Därför upprepar du tills hörnet är rätt. Efter 2 eller 4 gånger är hörnet tillbaka på sin plats, men vridet. Det använder du i steg 7.</p></li>
+<li><b>Kantbit till höger</b> <small>Steg 3</small><kbd>U R U′ R′ U′ F′ U F</kbd><p><b>Flyttar ner</b> kantbiten överst på framsidan till höger i mittenlagret. Första halvan, U R U′ R′, sätter ihop den med hörnet som hör till platsen. Andra halvan, U′ F′ U F, sätter ner båda tillsammans.</p></li>
+<li><b>Kantbit till vänster</b> <small>Steg 3</small><kbd>U′ L′ U L U F U′ F′</kbd><p><b>Samma sak åt vänster.</b> Spegelbild av höger: byt R mot L och vrid åt andra hållet.</p></li>
+<li><b>Gult kors</b> <small>Steg 4</small><kbd>F R U R′ U′ F′</kbd><p><b>Vänder två</b> av kantbitarna överst. Prick blir vinkel, vinkel blir streck och streck blir kors.</p></li>
+<li><b>Korsets sidor</b> <small>Steg 5</small><kbd>R U R′ U R U2 R′ U</kbd><p><b>Byter plats</b> på kantbitarna framme och till vänster. De till höger och bak är kvar. Därför ställer du de rätta där.</p></li>
+<li><b>Hörnens platser</b> <small>Steg 6</small><kbd>U R U′ L′ U R′ U′ L</kbd><p><b>Flyttar runt tre hörn.</b> Hörnet uppe, framme till höger, står still. Därför ställer du det rätta hörnet där.</p></li>
 </ul>
 <button class="next" data-p="1">Nästa: Steg 1. Vitt kors →</button>
 </article>
